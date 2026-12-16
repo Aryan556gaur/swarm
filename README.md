@@ -28,11 +28,11 @@ OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_KEEP_ALIVE=2m ollama serve &
 # 3. Full End-to-End evaluation + failure drills -> eval/reports/<date>.md
 .venv/bin/python -m eval.run_e2e --use-ollama
 
-# 4. Run swarm over your own captured photos + Mosquitto
+# 4. Capture your 4 real items (laptop-charger-01, iphone-02, steel-glass-03, pillow-04), eval & run live webcam
+.venv/bin/python -m camera.collect_session --out-dir data/real --stage all
+.venv/bin/python -m eval.run_e2e --real-dir data/real --use-ollama
 mosquitto -c deploy/mosquitto.conf &
-.venv/bin/python camera/capture.py --out data/catalog/mug-blue-01 --count 15
-.venv/bin/python -m child2_matching.build_index --catalog-dir data/catalog --index-dir data/index
-.venv/bin/python run_swarm.py --frames-dir eval/golden --mode real --bus mqtt
+.venv/bin/python run_swarm.py --webcam --mode real --index-dir data/real/index --bus mqtt
 ```
 
 ## Measured Results (MacBook Air M2, 8 GB RAM, CPU-Only)
