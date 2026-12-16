@@ -1,0 +1,14 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "frame_path": {
+      "title": "Frame Path",
+      "type": "string"
+    }
+  },
+  "required": [
+    "frame_path"
+  ],
+  "title": "C1RequestPayload",
+  "type": "object"
+}

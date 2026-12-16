@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "C2RequestItem": {
+      "additionalProperties": false,
+      "properties": {
+        "bbox": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox",
+          "type": "array"
+        },
+        "crop_ref": {
+          "title": "Crop Ref",
+          "type": "string"
+        },
+        "class": {
+          "default": "object",
+          "title": "Class",
+          "type": "string"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bbox",
+        "crop_ref"
+      ],
+      "title": "C2RequestItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "crops": {
+      "items": {
+        "$ref": "#/$defs/C2RequestItem"
+      },
+      "title": "Crops",
+      "type": "array"
+    }
+  },
+  "required": [
+    "crops"
+  ],
+  "title": "C2RequestPayload",
+  "type": "object"
+}

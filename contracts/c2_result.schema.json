@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "MatchItem": {
+      "additionalProperties": false,
+      "properties": {
+        "bbox": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox",
+          "type": "array"
+        },
+        "catalog_id": {
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "similarity": {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Similarity",
+          "type": "number"
+        },
+        "crop_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crop Ref"
+        }
+      },
+      "required": [
+        "bbox",
+        "catalog_id",
+        "similarity"
+      ],
+      "title": "MatchItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "matches": {
+      "items": {
+        "$ref": "#/$defs/MatchItem"
+      },
+      "title": "Matches",
+      "type": "array"
+    },
+    "latency_ms": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Latency Ms",
+      "type": "number"
+    }
+  },
+  "title": "C2ResultPayload",
+  "type": "object"
+}

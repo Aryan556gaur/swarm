@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.pt
+*.onnx
+*.db
+data/
+eval/reports/*.tmp
+.DS_Store

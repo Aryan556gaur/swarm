@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "frame_path": {
+      "title": "Frame Path",
+      "type": "string"
+    },
+    "camera_id": {
+      "default": "cam0",
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "motion_score": {
+      "minimum": 0.0,
+      "title": "Motion Score",
+      "type": "number"
+    },
+    "width": {
+      "exclusiveMinimum": 0,
+      "title": "Width",
+      "type": "integer"
+    },
+    "height": {
+      "exclusiveMinimum": 0,
+      "title": "Height",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "frame_path",
+    "motion_score",
+    "width",
+    "height"
+  ],
+  "title": "FramePayload",
+  "type": "object"
+}

@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "C3ContextItem": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "similarity": {
+          "title": "Similarity",
+          "type": "number"
+        },
+        "bbox": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox",
+          "type": "array"
+        },
+        "item_record": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item Record"
+        },
+        "open_orders": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Open Orders",
+          "type": "array"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "similarity",
+        "bbox"
+      ],
+      "title": "C3ContextItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/C3ContextItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "db_available": {
+      "default": true,
+      "title": "Db Available",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "C3RequestPayload",
+  "type": "object"
+}
