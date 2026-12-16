@@ -9,11 +9,10 @@ from typing import Any
 import cv2
 
 CATALOG_ITEMS = [
-    ("mug-blue-01", "log"),
-    ("bottle-steel-02", "log"),
-    ("charger-usbc-03", "log"),
-    ("notebook-spiral-04", "log"),
-    ("alert-item-99", "alert"),
+    ("laptop-charger-01", "log"),
+    ("iphone-02", "log"),
+    ("steel-glass-03", "log"),
+    ("pillow-04", "log"),
 ]
 
 

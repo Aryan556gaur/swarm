@@ -50,9 +50,11 @@ def _run_webcam_loop(
                     tr = db.get_trace(tid)
                     if tr is not None:
                         lats = json.loads(tr["latencies_json"])
+                        payload = json.loads(tr["payload_json"])
+                        reason = payload.get("details", {}).get("reason", "")
                         tot = lats.get("total_ms", 0.0)
                         deg = " | DEGRADED" if orch.degraded else ""
-                        last_banner = f"status={tr['status']} action={tr['action']} ({tot:.0f}ms){deg}"
+                        last_banner = f"{tr['action'].upper()} ({tr['status']}) {reason} [{tot:.0f}ms]{deg}"
                         print(f"[{tid[:8]}] {last_banner}")
                         break
                     time.sleep(0.03)

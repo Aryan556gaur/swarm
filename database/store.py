@@ -107,12 +107,17 @@ class SwarmDatabase:
             ("charger-usbc-03", "USB-C Power Adapter", "electronics", "Laptop charger", "log"),
             ("notebook-spiral-04", "Spiral Notebook", "stationery", "Desk notebook", "log"),
             ("alert-item-99", "Restricted Sensor Module", "security", "Flag immediately", "alert"),
+            ("laptop-charger-01", "Laptop Charger", "electronics", "Bench laptop power adapter", "log"),
+            ("iphone-02", "iPhone", "electronics", "Mobile phone", "log"),
+            ("steel-glass-03", "Steel Glass", "kitchen", "Stainless steel tumbler", "log"),
+            ("pillow-04", "Pillow", "home", "Cushion pillow", "log"),
         ]
         orders = [
             ("ord-1001", "part-4471-b", 1, 0, "open"),
             ("ord-1002", "mug-blue-01", 1, 0, "open"),
             ("ord-1003", "bottle-steel-02", 2, 1, "open"),
             ("ord-1004", "charger-usbc-03", 1, 0, "open"),
+            ("ord-2001", "laptop-charger-01", 1, 0, "open"),
         ]
         with self._lock:
             self._conn.executemany(
