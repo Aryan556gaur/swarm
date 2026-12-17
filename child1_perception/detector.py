@@ -9,6 +9,20 @@ from ultralytics import YOLO
 
 from contracts.schemas import Detection
 
+DEFAULT_IGNORE_LABELS = frozenset(
+    {
+        "person",
+        "clock",
+        "chair",
+        "couch",
+        "bed",
+        "dining table",
+        "tv",
+        "potted plant",
+        "refrigerator",
+    }
+)
+
 
 class YOLODetector:
     """Real Child 1 detector using Ultralytics YOLO on CPU with full-frame fallback."""
@@ -20,12 +34,16 @@ class YOLODetector:
         conf_threshold: float = 0.50,
         fallback_full_frame: bool = True,
         device: str = "cpu",
+        ignore_labels: frozenset[str] | set[str] | None = None,
     ) -> None:
         self.weights = weights
         self.model_version = model_version
         self.conf_threshold = conf_threshold
         self.fallback_full_frame = fallback_full_frame
         self.device = device
+        self.ignore_labels = (
+            frozenset(ignore_labels) if ignore_labels is not None else DEFAULT_IGNORE_LABELS
+        )
         self.model = YOLO(weights)
 
     def infer(self, frame_path: str, crop_dir: Path, trace_id: str) -> list[Detection]:
@@ -52,6 +70,8 @@ class YOLODetector:
                 conf = float(box.conf[0].item())
                 cls_id = int(box.cls[0].item())
                 label = str(names.get(cls_id, cls_id))
+                if label in self.ignore_labels:
+                    continue
 
                 x1 = max(0, int(xyxy[0]))
                 y1 = max(0, int(xyxy[1]))

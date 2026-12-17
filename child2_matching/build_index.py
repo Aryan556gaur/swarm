@@ -67,10 +67,10 @@ def calibrate_threshold(
     matcher.similarity_threshold = -1.0
     stats = evaluate_validation(matcher, val_dir, unknown_dir)
     matcher.similarity_threshold = old_thresh
-    # Set just above max unknown similarity (clamped inside [0.75, 0.99])
+    # Set just above max unknown similarity (clamped inside [0.45, 0.99])
     margin = 0.02
     cand = stats["max_unknown_sim"] + margin
-    return round(max(0.75, min(0.99, cand)), 4)
+    return round(max(0.45, min(0.99, cand)), 4)
 
 
 def main() -> None:

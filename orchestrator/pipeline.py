@@ -471,4 +471,13 @@ class Orchestrator:
         for tid, _ in ready_items:
             self.tracker.mark_processed(tid)
 
-        return finish("ok", decision.action, {"executed": executed, "reason": decision.reason})
+        matched_summary = [
+            {"catalog_id": m.catalog_id, "similarity": round(m.similarity, 3)}
+            for m in normalized_matches
+            if m.catalog_id != "unknown"
+        ]
+        return finish(
+            "ok",
+            decision.action,
+            {"executed": executed, "reason": decision.reason, "matched_items": matched_summary},
+        )

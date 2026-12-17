@@ -6,7 +6,7 @@ c1_persist_max: 0.7
 c1_persist_frames: 3
 iou_match_threshold: 0.5
 track_ttl_seconds: 30.0
-c2_similarity_threshold: 0.75
+c2_similarity_threshold: 0.56
 c3_max_retries: 1
 child_timeout_seconds: 2.0
 max_message_bytes: 262144
