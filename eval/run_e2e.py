@@ -240,6 +240,12 @@ def main() -> None:
         help="Use real webcam dataset dir (containing catalog/, val/, unknown/, golden/manifest.json) instead of synthetic.",
     )
     parser.add_argument("--report-dir", type=Path, default=Path("eval/reports"))
+    parser.add_argument("--rules", type=Path, default=Path("orchestrator/rules.yaml"))
+    parser.add_argument(
+        "--calibrate",
+        action="store_true",
+        help="Calibrate Child 2 threshold on val+unknown instead of using rules.yaml as-is.",
+    )
     parser.add_argument("--use-ollama", action="store_true", help="Use real Ollama qwen2.5:1.5b for Child 3.")
     args = parser.parse_args()
 
@@ -259,22 +265,27 @@ def main() -> None:
         work_dir = args.data_dir
     manifest = json.loads(paths["manifest"].read_text(encoding="utf-8"))
 
+    # Single source of truth: load threshold from rules.yaml
+    rules = SwarmRules.load(args.rules)
+    active_threshold = rules.c2_similarity_threshold
+
     # Child 2 real (DINOv2-small + numpy cosine on Darwin / FAISS on Linux)
-    matcher = DINOv2Matcher(index_dir=work_dir / "index", similarity_threshold=0.75)
+    matcher = DINOv2Matcher(index_dir=work_dir / "index", similarity_threshold=active_threshold)
     matcher.build_index_from_dir(paths["catalog"], work_dir / "index")
-    calibrated = calibrate_threshold(matcher, paths["val"], paths["unknown"])
-    matcher.similarity_threshold = calibrated
+    recommended = calibrate_threshold(matcher, paths["val"], paths["unknown"])
+    if args.calibrate:
+        active_threshold = recommended
+        matcher.similarity_threshold = active_threshold
+        rules.c2_similarity_threshold = active_threshold
     c2_val = evaluate_validation(matcher, paths["val"], paths["unknown"])
     sample_crop = next(paths["catalog"].rglob("*.jpg"))
     c2_bench = matcher.benchmark_crop(sample_crop, runs=50, warmup=5)
 
     # Child 1 real (YOLO11n CPU + full-frame fallback)
-    detector = YOLODetector(weights="yolo11n.pt", conf_threshold=0.50, fallback_full_frame=True)
+    detector = YOLODetector(weights="yolo11n.pt", conf_threshold=rules.c1_ignore_below, fallback_full_frame=True)
     c1_bench = detector.benchmark_frame(manifest[0]["frame"], work_dir / "bench_crops", runs=50, warmup=5)
 
     # Child 3 (Ollama real or Mock)
-    rules = SwarmRules.load("orchestrator/rules.yaml")
-    rules.c2_similarity_threshold = calibrated
     if args.use_ollama:
         rules.c3_timeout_seconds = 45.0
         reasoner = OllamaReasoner(model="qwen2.5:1.5b")
@@ -384,7 +395,7 @@ def main() -> None:
         f"- Child 1 YOLO11n: mean `{c1_bench['mean_ms']:.1f} ms`, p50 `{c1_bench['p50_ms']:.1f} ms`, p95 `{c1_bench['p95_ms']:.1f} ms`",
         f"- Child 2 DINOv2-small: mean `{c2_bench['mean_ms']:.1f} ms`, p50 `{c2_bench['p50_ms']:.1f} ms`, p95 `{c2_bench['p95_ms']:.1f} ms`",
         f"- Child 2 Validation: top-1 `{c2_val['top1_accuracy']*100:.1f}%` ({int(c2_val['known_total'])} known, min_sim={c2_val['min_known_sim']:.3f}), unknown rejection `{c2_val['unknown_rejection_rate']*100:.1f}%` ({int(c2_val['unknown_total'])} unknown, max_unk_sim={c2_val['max_unknown_sim']:.3f})",
-        f"- Calibrated Threshold: `{calibrated}`",
+        f"- Active Threshold (`{'calibrated' if args.calibrate else str(args.rules)}`): `{active_threshold}` (val-recommended: `{recommended}`)",
         "",
         f"## End-to-End Golden Set ({len(manifest)} frames)",
         f"- Action accuracy: `{100.0 * correct_actions / len(manifest):.1f}%` ({correct_actions}/{len(manifest)})",

@@ -196,6 +196,24 @@ def test_db_down_forces_escalate(tmp_path: Path):
     assert len(orch.escalations) == 1
 
 
+def test_missing_record_escalates_and_marks_processed(tmp_path: Path):
+    bus, db, orch = _build_swarm(tmp_path)
+    Child1Service(bus, MockDetector(), crop_dir=tmp_path / "crops")
+    Child2Service(bus, MockMatcher(default_catalog_id="nonexistent-item-999", default_similarity=0.95))
+    Child3Service(bus, MockReasoner())
+
+    frame = _make_frame_file(tmp_path)
+    r1 = orch.process_frame_envelope(_frame_env(frame))
+    r2 = orch.process_frame_envelope(_frame_env(frame))
+
+    assert r1["status"] == "escalated"
+    assert r1["action"] == "escalate"
+    assert r1["details"]["reason"] == "missing catalog record"
+    assert r2["status"] == "filtered"
+    assert len(orch.escalations) == 1
+    assert len(db.list_events()) == 0
+
+
 def test_free_text_notes_never_sent_to_c3(tmp_path: Path):
     bus, db, orch = _build_swarm(tmp_path)
     db.upsert_catalog_item(

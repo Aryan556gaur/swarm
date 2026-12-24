@@ -367,6 +367,8 @@ class Orchestrator:
                     continue
                 rec = self.db.get_item_safe(m.catalog_id)
                 if rec is None:
+                    for tid, _ in ready_items:
+                        self.tracker.mark_processed(tid)
                     self._emit_escalation(
                         trace_id=trace_id,
                         stage="database",

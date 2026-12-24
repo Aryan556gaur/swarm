@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 from child2_matching.encoder import DINOv2Matcher
+from orchestrator.rules import SwarmRules
 
 
 def evaluate_validation(
@@ -73,18 +75,44 @@ def calibrate_threshold(
     return round(max(0.45, min(0.99, cand)), 4)
 
 
+def update_rules_threshold(rules_path: Path, threshold: float) -> None:
+    """Update c2_similarity_threshold in rules.yaml while preserving comments and layout."""
+    text = rules_path.read_text(encoding="utf-8")
+    updated, count = re.subn(
+        r"^(c2_similarity_threshold:\s*)([0-9.]+)",
+        rf"\g<1>{threshold:.4f}",
+        text,
+        count=1,
+        flags=re.MULTILINE,
+    )
+    if count != 1:
+        raise ValueError(f"Could not find c2_similarity_threshold in {rules_path}")
+    rules_path.write_text(updated, encoding="utf-8")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build DINOv2 FAISS index and benchmark Child 2.")
+    parser = argparse.ArgumentParser(description="Build DINOv2 index and benchmark Child 2.")
     parser.add_argument("--catalog-dir", type=Path, default=Path("data/catalog"))
     parser.add_argument("--index-dir", type=Path, default=Path("data/index"))
     parser.add_argument("--val-dir", type=Path, default=None)
     parser.add_argument("--unknown-dir", type=Path, default=None)
-    parser.add_argument("--threshold", type=float, default=0.75)
+    parser.add_argument("--rules", type=Path, default=Path("orchestrator/rules.yaml"))
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Override threshold; defaults to c2_similarity_threshold in --rules.",
+    )
+    parser.add_argument("--calibrate", action="store_true", help="Calibrate threshold on val+unknown.")
+    parser.add_argument("--write-rules", action="store_true", help="Write calibrated threshold to --rules.")
     args = parser.parse_args()
 
-    matcher = DINOv2Matcher(index_dir=args.index_dir, similarity_threshold=args.threshold)
+    rules = SwarmRules.load(args.rules)
+    thresh = args.threshold if args.threshold is not None else rules.c2_similarity_threshold
+
+    matcher = DINOv2Matcher(index_dir=args.index_dir, similarity_threshold=thresh)
     count = matcher.build_index_from_dir(args.catalog_dir, args.index_dir)
-    print(f"Built index with {count} embeddings (faiss={matcher.use_faiss})")
+    print(f"Built index with {count} embeddings (faiss={matcher.use_faiss}, threshold={thresh})")
 
     sample_img = next(args.catalog_dir.rglob("*.jpg"), None) or next(args.catalog_dir.rglob("*.png"), None)
     if sample_img:
@@ -92,6 +120,13 @@ def main() -> None:
         print(f"Benchmark (50 runs, 5 warmup): {bench}")
 
     if args.val_dir and args.val_dir.exists():
+        if args.calibrate and args.unknown_dir and args.unknown_dir.exists():
+            calibrated = calibrate_threshold(matcher, args.val_dir, args.unknown_dir)
+            matcher.similarity_threshold = calibrated
+            print(f"Calibrated threshold: {calibrated}")
+            if args.write_rules:
+                update_rules_threshold(args.rules, calibrated)
+                print(f"Updated {args.rules} c2_similarity_threshold={calibrated}")
         metrics = evaluate_validation(matcher, args.val_dir, args.unknown_dir)
         print(f"Validation metrics: {metrics}")
 
